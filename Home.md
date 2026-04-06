@@ -8,6 +8,7 @@ Technical documentation for the Golteris AI Workflow Platform.
 - [[API Contract]] — REST API endpoints with request/response formats and auth scheme
 - [[Agent Contracts]] — Every AI agent's prompt template, input schema, output schema, and acceptance criteria
 - [[Environment Setup Runbook]] — Step-by-step dev environment setup from zero to running
+- [[Request Lifecycle]] — How an RFQ flows through the system from email to close, with database state and constraint enforcement at every step
 
 ## Project References
 
