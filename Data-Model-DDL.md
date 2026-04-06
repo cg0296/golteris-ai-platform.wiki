@@ -14,7 +14,7 @@ An engineer can recreate the entire schema from this page alone.
 | `rfqs` | Core RFQ record with extracted fields and state | FR-DM-1..5 |
 | `messages` | Inbound/outbound email with thread metadata | FR-EI-1 |
 | `agent_runs` | Per-workflow-invocation tracking | NFR-OB-2 |
-| `agent_calls` | Per-Claude-API-call logging | C4, C5, NFR-OB-1 |
+| `agent_calls` | Per-LLM-call logging | C4, C5, NFR-OB-1 |
 | `approvals` | HITL review queue | C2 — nothing sends without approval |
 | `audit_events` | Immutable event log | C4 — full traceability |
 | `carrier_bids` | Carrier quote responses | Placeholder for Phase 9 |
@@ -97,10 +97,10 @@ How a message was routed after ingestion. Shown as badges in the Inbox view.
 ### agent_call_status
 | Value | Meaning |
 |---|---|
-| `success` | Claude returned a valid response |
+| `success` | LLM returned a valid response |
 | `failed` | Error in the call |
 | `timeout` | Call timed out |
-| `rate_limited` | Anthropic rate limit hit |
+| `rate_limited` | LLM provider rate limit hit |
 
 ### review_queue_status
 | Value | Meaning |
@@ -244,7 +244,7 @@ CREATE INDEX ix_agent_runs_started_at ON agent_runs (started_at);
 
 ### agent_calls
 
-One row per Claude API call. **C4 + C5 enforcement point.**
+One row per LLM API call (any provider). **C4 + C5 enforcement point.**
 
 ```sql
 CREATE TABLE agent_calls (

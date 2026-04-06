@@ -34,10 +34,13 @@ Edit `.env` and fill in:
 | Variable | Where to get it | Required |
 |---|---|---|
 | `DATABASE_URL` | Your local Postgres (see step 3) or Render external URL | Yes |
-| `ANTHROPIC_API_KEY` | https://console.anthropic.com/settings/keys | Yes |
+| `ANTHROPIC_API_KEY` | https://console.anthropic.com/settings/keys | At least one LLM provider |
+| `OPENAI_API_KEY` | https://platform.openai.com/api-keys | At least one LLM provider |
+| `LLM_DEFAULT_PROVIDER` | `anthropic` or `openai` | Yes |
+| `LLM_DEFAULT_MODEL` | e.g., `claude-sonnet-4-6` or `gpt-4o` | Yes |
+| `LLM_DAILY_COST_CAP` | Default: `20.00` (across all providers) | Yes |
+| `LLM_MONTHLY_COST_CAP` | Default: `100.00` (across all providers) | Yes |
 | `RENDER_API_KEY` | https://dashboard.render.com → Account Settings → API Keys | For deploy script only |
-| `ANTHROPIC_DAILY_COST_CAP` | Default: `20.00` | Yes |
-| `ANTHROPIC_MONTHLY_COST_CAP` | Default: `100.00` | Yes |
 
 ## 3. Set up the database
 
