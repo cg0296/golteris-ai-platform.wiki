@@ -82,9 +82,12 @@ Every AI agent's contract: what it does, what it takes in, what it produces, and
 - Run duration and cost visible in `agent_calls` table
 
 **LLM Configuration:**
-- Default model: Claude Sonnet 4.6 (configurable via Settings #44)
+- Default provider: Anthropic (configurable — system is LLM-agnostic per REQUIREMENTS.md §2.5)
+- Default model: Claude Sonnet 4.6 (configurable per-agent via Settings #44)
+- Alternative: OpenAI GPT-4o or GPT-4.1 (same tool-use schema works with both)
 - Max tokens: 4096 output
 - Temperature: 0 (deterministic extraction)
+- All calls go through the provider abstraction layer (`backend/llm/`)
 
 ---
 
@@ -208,7 +211,7 @@ These agents will be fully specified when Phase 9 work begins. Placeholder contr
 
 ## Cross-Cutting Rules (All Agents)
 
-1. **Every LLM call writes to `agent_calls`** with prompt, model, tokens, cost, duration (C4, C5)
+1. **Every LLM call writes to `agent_calls`** with prompt, provider, model, tokens, cost, duration (C4, C5). All calls go through the provider abstraction layer (`backend/llm/`).
 2. **Every agent run writes to `agent_runs`** with start/end, status, cost rollup (NFR-OB-2)
 3. **No agent sends outbound email directly** — all outbound goes through the `approvals` table (C2)
 4. **Low-confidence fields escalate to Needs Review** — threshold 0.90 default (FR-AG-2, FR-AG-3)
