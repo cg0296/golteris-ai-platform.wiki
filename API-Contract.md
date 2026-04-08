@@ -1,159 +1,171 @@
 # API Contract
 
-> Issue: [#61](https://github.com/cg0296/golteris-ai-platform/issues/61) | Source: [`backend/main.py`](https://github.com/cg0296/golteris-ai-platform/blob/master/backend/main.py)
+Code-accurate API surface mounted by `backend/main.py`.
 
-## Base URL
+This page distinguishes between:
 
-- **Production:** `https://golteris-web.onrender.com`
-- **Local dev:** `http://localhost:8000`
-- **API docs (Swagger):** `/docs`
+- active and mounted
+- live and meaningfully implemented
+- mounted but placeholder/lightly enforced
 
-## Authentication
+## Base URLs
 
-MVP uses a hardcoded demo user. Real auth (email/password or Google OAuth) is deferred to issue #54.
+- Local backend: `http://localhost:8001`
+- Swagger UI: `/docs`
 
-## Endpoints
+## Authentication Reality
 
-### System
+JWT auth exists, but enforcement is partial.
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/health` | Health check — returns `{"status": "ok"}` | #19 |
-| GET | `/api` | API version info | #19 |
-| GET | `/docs` | Auto-generated Swagger UI | Built-in |
+- `POST /api/auth/login`, `POST /api/auth/register`, and `GET /api/auth/me` are implemented.
+- The frontend stores JWT in `localStorage`.
+- Most API calls do not include the token.
+- Most backend routes do not require auth dependencies.
 
-### RFQs
+## System
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/rfqs/active` | All non-closed RFQs with state and next-action | #17 |
-| GET | `/api/rfqs` | Full paginated list, supports filter by state and search | #29 |
-| GET | `/api/rfqs/:id` | Full RFQ record with messages, timeline, reasoning | #27 |
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health` | Simple health JSON |
+| GET | `/api` | Version/docs info |
+| GET | `/api/debug/tables` | Raw debug endpoint |
 
-#### GET `/api/rfqs/active` — Response
-```json
-{
-  "rfqs": [
-    {
-      "id": 42,
-      "customer_name": "Tom",
-      "customer_company": "Beltmann",
-      "origin": "Dallas, TX",
-      "destination": "Atlanta, GA",
-      "equipment_type": "Flatbed",
-      "truck_count": 3,
-      "state": "needs_clarification",
-      "next_action": "Send customer follow-up",
-      "updated_at": "2026-04-05T10:42:00Z"
-    }
-  ]
-}
-```
+## Auth
 
-#### GET `/api/rfqs/:id` — Response
-```json
-{
-  "id": 42,
-  "customer_name": "Tom",
-  "customer_company": "Beltmann",
-  "origin": "Dallas, TX",
-  "destination": "Atlanta, GA",
-  "equipment_type": "Flatbed",
-  "truck_count": 3,
-  "commodity": "Steel coils",
-  "weight_lbs": 45000,
-  "special_requirements": "Tarping required",
-  "state": "waiting_on_carriers",
-  "confidence_scores": {"origin": 0.95, "destination": 0.92, "commodity": 0.88},
-  "created_at": "2026-04-05T10:14:00Z",
-  "updated_at": "2026-04-05T10:35:00Z",
-  "messages": [...],
-  "timeline": [...],
-  "agent_reasoning": [...]
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/auth/login` | Returns JWT + user |
+| POST | `/api/auth/register` | First user becomes owner; later owner enforcement is TODO |
+| GET | `/api/auth/me` | Requires bearer token |
 
-### Approvals (HITL)
+## Dashboard / RFQs / Messages / History
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/approvals/pending` | Needs Review queue | #17 |
-| GET | `/api/approvals/:id` | Single approval with draft and context | #26 |
-| POST | `/api/approvals/:id/approve` | Mark approved, enqueue send | #26 |
-| POST | `/api/approvals/:id/reject` | Mark rejected | #26 |
-| POST | `/api/approvals/:id/edit` | Accept edited body, mark approved | #26 |
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/dashboard/summary` | KPI counts |
+| GET | `/api/rfqs` | Paginated list with `state`, `search`, `include_terminal` |
+| GET | `/api/rfqs/counts` | Counts by state |
+| GET | `/api/rfqs/{id}` | Full RFQ detail payload |
+| GET | `/api/history` | Closed RFQs + stats |
+| GET | `/api/messages` | Inbox list |
+| GET | `/api/messages/counts` | Counts by routing status |
+| GET | `/api/messages/{message_id}/thread` | Thread modal data |
+| GET | `/api/approvals` | Current code ignores incoming `status` filter |
+| GET | `/api/activity/recent` | Recent audit events |
 
-#### POST `/api/approvals/:id/approve` — Request
-```json
-{}
-```
+## Approvals
 
-#### POST `/api/approvals/:id/edit` — Request
-```json
-{
-  "body": "Hi Tom,\n\nEdited reply content here.\n\n— Jillian"
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/approvals/{id}` | Full approval detail |
+| POST | `/api/approvals/{id}/approve` | Enqueues outbound send job |
+| POST | `/api/approvals/{id}/reject` | Marks rejected |
+| POST | `/api/approvals/{id}/skip` | Marks skipped |
 
-### Activity
+## Carriers / Pricing / Quote Flow
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/activity/recent` | Filtered event feed (last 20 business-level events) | #17 |
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/carriers` | Active carriers |
+| GET | `/api/carriers/match/{rfq_id}` | Matching carriers |
+| POST | `/api/rfqs/{rfq_id}/distribute` | Creates approval/send tracking |
+| POST | `/api/rfqs/{rfq_id}/price` | Pricing engine with optional manual override |
+| POST | `/api/rfqs/{rfq_id}/outcome` | Sets won/lost/cancelled |
+| GET | `/api/rfqs/{rfq_id}/quote-sheet` | Parses latest quote-sheet agent call |
+| POST | `/api/rfqs/{rfq_id}/generate-quote` | Creates customer quote approval |
+| GET | `/api/rfqs/{rfq_id}/bids` | Ranked bids |
 
-### Messages / Inbox
+## Workflows / Settings
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/messages` | All messages with routing status badges | #28 |
-| GET | `/api/messages/:id` | Single message with full content | #28 |
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/workflows` | Workflow toggle list |
+| PUT | `/api/workflows/{workflow_id}` | Toggle workflow |
+| POST | `/api/workflows/kill` | Disables all workflows |
+| GET | `/api/settings/status` | Cost caps, mailbox provider, workflow counts |
+| GET | `/api/settings/agents` | In-memory agent config |
+| PUT | `/api/settings/agents` | Updates in-memory config only |
 
-### History
+## Agent / Observability
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/history` | Closed RFQs with stats (completed today, avg time to quote, time saved) | #30 |
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/agent/runs` | Run summaries |
+| GET | `/api/agent/runs/{id}` | Run detail + child calls |
+| GET | `/api/agent/jobs` | Job queue |
+| GET | `/api/agent/dlq` | Failed jobs |
+| POST | `/api/agent/dlq/{job_id}/retry` | Reset failed job |
+| GET | `/api/metrics` | Metrics from calls, runs, jobs |
+| GET | `/api/alerts` | Derived alerts |
+| GET | `/api/agent/memories` | Memory list |
+| POST | `/api/agent/memories` | Manual memory create |
+| PATCH | `/api/agent/memories/{memory_id}` | Update memory |
+| DELETE | `/api/agent/memories/{memory_id}` | Delete memory |
+| POST | `/api/chat` | Anthropic-backed read-only assistant |
 
-### Settings / Workflows
+## Mailboxes / Email Connections
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/workflows` | All workflows with enabled status | #31 |
-| PUT | `/api/workflows/:id` | Toggle workflow on/off | #31 |
-| POST | `/api/workflows/kill` | Kill switch — disable all workflows | #31 |
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/mailboxes` | List mailbox records |
+| POST | `/api/mailboxes` | Create mailbox |
+| PATCH | `/api/mailboxes/{mailbox_id}` | Update/toggle mailbox |
+| DELETE | `/api/mailboxes/{mailbox_id}` | Delete mailbox |
+| POST | `/api/mailboxes/{mailbox_id}/test` | Connectivity test |
 
-### Agent Observability
+## Dev / Demo
 
-| Method | Path | Description | Issue |
-|---|---|---|---|
-| GET | `/api/agent/calls` | Paginated agent calls with filters | #37 |
-| GET | `/api/agent/calls/:id` | Single call with full prompt/response | #37 |
-| GET | `/api/agent/runs` | Paginated agent runs | #38 |
-| GET | `/api/agent/runs/:id` | Single run with child calls | #38 |
-| GET | `/api/agent/tasks` | Live task queue (running, queued, waiting, done) | #39 |
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/dev/clear` | Destructive clear |
+| POST | `/api/dev/reseed` | Destructive demo reseed |
+| GET | `/api/dev/debug-auth` | Debug helper |
+| POST | `/api/dev/migrate` | Migration helper |
+| POST | `/api/dev/reset-jobs` | Resets queue state |
+| POST | `/api/dev/create-admin` | Creates admin user |
 
-## Error Format
+## Daily Summary
 
-All errors return:
-```json
-{
-  "detail": "Human-readable error message"
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/summary/daily` | Summary preview |
+| POST | `/api/summary/daily/send` | Sends summary to hardcoded broker email |
 
-| Status | Meaning |
-|---|---|
-| 200 | Success |
-| 400 | Invalid request |
-| 404 | Resource not found |
-| 422 | Validation error |
-| 500 | Server error |
+## Organizations / Onboarding / Metering / Billing
 
-## Polling
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/organizations` | Tenant list |
+| POST | `/api/organizations` | Create org |
+| GET | `/api/organizations/{org_id}` | Get org |
+| PATCH | `/api/organizations/{org_id}` | Update org |
+| POST | `/api/onboarding/signup` | Create org + owner |
+| GET | `/api/onboarding/status` | Milestone progress |
+| POST | `/api/onboarding/complete` | Marks complete |
+| GET | `/api/metering/mailboxes` | Usage metrics |
+| GET | `/api/metering/quotes` | Quote metrics |
+| GET | `/api/billing/status` | Placeholder/free-mode aware |
+| POST | `/api/billing/checkout` | Real only if Stripe configured |
+| POST | `/api/billing/portal` | Placeholder response unless fully wired |
+| POST | `/api/billing/webhook` | Stripe webhook handler |
 
-The frontend uses React Query to poll endpoints every 10 seconds. No WebSockets in v1.
+## Admin / Webhooks
 
-## References
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/admin/processes` | Process/job status |
+| POST | `/api/admin/restart-worker` | Starts/kills local worker subprocess |
+| POST | `/api/admin/poll` | Manual mailbox poll + job processing |
+| GET | `/api/admin/pipeline/{rfq_id}` | Per-RFQ pipeline trace |
+| GET | `/api/admin/pipeline` | Search RFQs for pipeline tracker |
+| POST | `/api/admin/graph/subscribe` | Graph subscription management |
+| DELETE | `/api/admin/graph/subscribe` | Graph subscription deletion |
+| GET | `/api/admin/graph/subscribe` | Graph subscription inspection |
+| POST | `/api/admin/graph/renew` | Graph subscription renewal |
+| POST | `/api/webhooks/graph` | Microsoft Graph webhook endpoint |
 
-- Requirements: [REQUIREMENTS.md §6.5](https://github.com/cg0296/golteris-ai-platform/blob/master/REQUIREMENTS.md)
-- UX spec: [`planning/product-ux.md`](https://github.com/cg0296/golteris-ai-platform/blob/master/planning/product-ux.md)
+## Important Notes
+
+- The catch-all frontend route excludes `api/*` paths so SPA serving does not swallow API routes.
+- Auth comments in several modules overstate protection. Mounted routes should be treated as largely unprotected unless a dependency is visibly attached.
+- Agent controls are in-memory, billing is partial, and guidance/schedule UI is not fully backed by persistence APIs.
